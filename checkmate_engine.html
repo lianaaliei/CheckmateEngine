@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>CHECKMATE ENGINE</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body {
+    background: #0a0b10; height:100%; font-family:'Segoe UI', system-ui, sans-serif;
+    overflow: hidden;
+  }
+  #wrap {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    height:100vh; gap:14px; color:#e8ecf5;
+  }
+  h1 {
+    font-size: 22px; letter-spacing: 6px; font-weight: 400;
+    background: linear-gradient(90deg,#7ef9ff,#ffe27e);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  #main { display:flex; gap:22px; align-items:flex-start; }
+  #board-wrap { position:relative; }
+  canvas#board { border-radius: 4px; box-shadow: 0 0 50px rgba(80,150,255,0.15), 0 0 0 1px #23283a; }
+  #side {
+    width: 230px; display:flex; flex-direction:column; gap:14px;
+  }
+  .panel {
+    background:#12141d; border:1px solid #23283a; border-radius:8px; padding:14px;
+  }
+  .panel h3 { font-size:11px; letter-spacing:2px; color:#7c85a3; margin-bottom:10px; font-weight:600; }
+  #status-text { font-size:14px; color:#7ef9ff; min-height:20px; }
+  #diff-buttons { display:flex; gap:6px; margin-top: 4px; }
+  #diff-buttons button {
+    flex:1; background:#1a1d29; border:1px solid #2c3145; color:#c7cbe0;
+    padding:8px 4px; font-size:11px; letter-spacing:1px; border-radius:4px; cursor:pointer;
+  }
+  #diff-buttons button.active { background:#233047; border-color:#7ef9ff; color:#7ef9ff; }
+  #captured { display:flex; flex-wrap:wrap; gap:2px; font-size:16px; min-height:24px; }
+  #movelog { max-height:180px; overflow-y:auto; font-size:12px; color:#9aa3c0; line-height:1.8; }
+  #movelog .num { color:#5a6280; margin-right:4px; }
+  #new-game-btn {
+    width:100%; padding:10px; background:linear-gradient(135deg,#7ef9ff22,#ffe27e22);
+    border:1px solid #7ef9ff88; color:#e8ecf5; font-size:12px; letter-spacing:2px;
+    border-radius:5px; cursor:pointer; margin-top: 4px;
+  }
+  #new-game-btn:hover { background:linear-gradient(135deg,#7ef9ff44,#ffe27e44); }
+  #overlay {
+    position:fixed; inset:0; background:rgba(4,4,8,0.86);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    color:#eef1fa; text-align:center;
+  }
+  #overlay.hidden { display:none; }
+  #overlay h2 { font-size:34px; letter-spacing:5px; color:#ffe27e; }
+  #overlay p { color:#9aa3c0; font-size:13px; max-width:380px; line-height:1.8; }
+  #overlay button {
+    margin-top:8px; background:linear-gradient(135deg,#7ef9ff22,#ffe27e22);
+    border:1px solid #7ef9ff88; color:#eef1fa; padding:11px 26px; font-size:13px;
+    letter-spacing:2px; cursor:pointer; border-radius:4px;
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>CHECKMATE ENGINE</h1>
+  <div id="main">
+    <div id="board-wrap"><canvas id="board" width="480" height="480"></canvas></div>
+    <div id="side">
+      <div class="panel">
+        <h3>STATUS</h3>
+        <div id="status-text">Your move (White)</div>
+      </div>
+      <div class="panel">
+        <h3>AI DIFFICULTY</h3>
+        <div id="diff-buttons">
+          <button data-d="easy">EASY</button>
+          <button data-d="medium" class="active">MEDIUM</button>
+          <button data-d="hard">HARD</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>CAPTURED</h3>
+        <div id="captured"></div>
+      </div>
+      <div class="panel">
+        <h3>MOVES</h3>
+        <div id="movelog"></div>
+      </div>
+      <button id="new-game-btn">NEW GAME</button>
+    </div>
+  </div>
+</div>
