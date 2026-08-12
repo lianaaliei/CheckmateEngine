@@ -200,3 +200,85 @@ function isSquareAttacked(state, r, c, byColor) {
   }
   return false;
 }
+
+function kingInCheck(state, color) {
+  const [kr,kc] = state.kings[color];
+  const opp = color === 'w' ? 'b' : 'w';
+  return isSquareAttacked(state, kr, kc, opp);
+}
+
+function generatePseudoMoves(state, color) {
+  const board = state.board;
+  const moves = [];
+  for (let r=0;r<8;r++) {
+    for (let c=0;c<8;c++) {
+      const p = board[r][c];
+      if (p==='.' || colorOf(p) !== color) continue;
+      const type = p.toLowerCase();
+      if (type==='p') genPawnMoves(state,r,c,color,moves);
+      else if (type==='n') {
+        for (const [dr,dc] of KNIGHT_OFFS) {
+          const nr=r+dr,nc=c+dc;
+          if (!inBounds(nr,nc)) continue;
+          const target = board[nr][nc];
+          if (target==='.'||colorOf(target)!==color) moves.push(mkMove(r,c,nr,nc,p,target));
+        }
+      }
+      else if (type==='b' || type==='r' || type==='q') {
+        const dirs = type==='b'?BISHOP_DIRS : type==='r'?ROOK_DIRS : [...BISHOP_DIRS,...ROOK_DIRS];
+        for (const [dr,dc] of dirs) {
+          let nr=r+dr,nc=c+dc;
+          while (inBounds(nr,nc)) {
+            const target = board[nr][nc];
+            if (target==='.') { moves.push(mkMove(r,c,nr,nc,p,'.')); }
+            else { if (colorOf(target)!==color) moves.push(mkMove(r,c,nr,nc,p,target)); break; }
+            nr+=dr; nc+=dc;
+          }
+        }
+      }
+      else if (type==='k') {
+        for (const [dr,dc] of KING_OFFS) {
+          const nr=r+dr,nc=c+dc;
+          if (!inBounds(nr,nc)) continue;
+          const target = board[nr][nc];
+          if (target==='.'||colorOf(target)!==color) moves.push(mkMove(r,c,nr,nc,p,target));
+        }
+        genCastleMoves(state,r,c,color,moves);
+      }
+    }
+  }
+  return moves;
+}
+
+function mkMove(fr,fc,tr,tc,piece,captured,extra) {
+  return Object.assign({ from:[fr,fc], to:[tr,tc], piece, captured, promotion:null, castle:null, enPassant:false, isDoublePawn:false }, extra||{});
+}
+
+function genPawnMoves(state,r,c,color,moves) {
+  const board = state.board;
+  const dir = color==='w' ? -1 : 1;
+  const startRow = color==='w' ? 6 : 1;
+  const promoRow = color==='w' ? 0 : 7;
+  const p = board[r][c];
+
+  const r1 = r+dir;
+  if (inBounds(r1,c) && board[r1][c]==='.') {
+    if (r1===promoRow) moves.push(mkMove(r,c,r1,c,p,'.',{promotion:'q'}));
+    else moves.push(mkMove(r,c,r1,c,p,'.'));
+    const r2 = r+2*dir;
+    if (r===startRow && board[r2][c]==='.') {
+      moves.push(mkMove(r,c,r2,c,p,'.',{isDoublePawn:true}));
+    }
+  }
+  for (const dc of [-1,1]) {
+    const nc = c+dc;
+    if (!inBounds(r1,nc)) continue;
+    const target = board[r1][nc];
+    if (target!=='.' && colorOf(target)!==color) {
+      if (r1===promoRow) moves.push(mkMove(r,c,r1,nc,p,target,{promotion:'q'}));
+      else moves.push(mkMove(r,c,r1,nc,p,target));
+    } else if (target==='.' && state.epTarget && state.epTarget[0]===r1 && state.epTarget[1]===nc) {
+      moves.push(mkMove(r,c,r1,nc,p,'.',{enPassant:true}));
+    }
+  }
+}
