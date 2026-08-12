@@ -131,3 +131,72 @@ function newGame() {
     kings: { w:[7,4], b:[0,4] },
   };
 }
+
+function cloneState(s) {
+  return {
+    board: s.board.map(row => row.slice()),
+    turn: s.turn,
+    castling: { ...s.castling },
+    epTarget: s.epTarget ? [s.epTarget[0], s.epTarget[1]] : null,
+    kings: { w: [s.kings.w[0], s.kings.w[1]], b: [s.kings.b[0], s.kings.b[1]] },
+  };
+}
+
+const KNIGHT_OFFS = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+const KING_OFFS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+const BISHOP_DIRS = [[-1,-1],[-1,1],[1,-1],[1,1]];
+const ROOK_DIRS = [[-1,0],[1,0],[0,-1],[0,1]];
+
+function isSquareAttacked(state, r, c, byColor) {
+  const board = state.board;
+  // pawn attacks
+  const pawnDir = byColor === 'w' ? 1 : -1; // white pawns attack upward (toward row-1), so attacker is at r+pawnDir
+  for (const dc of [-1,1]) {
+    const pr = r + pawnDir, pc = c + dc;
+    if (inBounds(pr,pc)) {
+      const p = board[pr][pc];
+      if (p !== '.' && colorOf(p) === byColor && p.toLowerCase() === 'p') return true;
+    }
+  }
+  // knight
+  for (const [dr,dc] of KNIGHT_OFFS) {
+    const nr=r+dr, nc=c+dc;
+    if (inBounds(nr,nc)) {
+      const p = board[nr][nc];
+      if (p !== '.' && colorOf(p) === byColor && p.toLowerCase()==='n') return true;
+    }
+  }
+  // king
+  for (const [dr,dc] of KING_OFFS) {
+    const nr=r+dr, nc=c+dc;
+    if (inBounds(nr,nc)) {
+      const p = board[nr][nc];
+      if (p !== '.' && colorOf(p) === byColor && p.toLowerCase()==='k') return true;
+    }
+  }
+  // sliding: bishop/queen
+  for (const [dr,dc] of BISHOP_DIRS) {
+    let nr=r+dr, nc=c+dc;
+    while (inBounds(nr,nc)) {
+      const p = board[nr][nc];
+      if (p !== '.') {
+        if (colorOf(p)===byColor && (p.toLowerCase()==='b'||p.toLowerCase()==='q')) return true;
+        break;
+      }
+      nr+=dr; nc+=dc;
+    }
+  }
+  // sliding: rook/queen
+  for (const [dr,dc] of ROOK_DIRS) {
+    let nr=r+dr, nc=c+dc;
+    while (inBounds(nr,nc)) {
+      const p = board[nr][nc];
+      if (p !== '.') {
+        if (colorOf(p)===byColor && (p.toLowerCase()==='r'||p.toLowerCase()==='q')) return true;
+        break;
+      }
+      nr+=dr; nc+=dc;
+    }
+  }
+  return false;
+}
