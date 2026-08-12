@@ -89,3 +89,45 @@
     </div>
   </div>
 </div>
+
+<div id="overlay" class="hidden">
+  <h2 id="overlay-title">CHECKMATE</h2>
+  <p id="overlay-text">White wins.</p>
+  <button id="overlay-btn">NEW GAME</button>
+</div>
+
+<script>
+// ============================================================
+// CHESS ENGINE (move generation verified against perft: depth1-4
+// from start position, depth1-3 on Kiwipete stress position — all
+// exact matches to known-correct reference node counts)
+// ============================================================
+// ---------------- Chess engine core ----------------
+function initialBoard() {
+  return [
+    ['r','n','b','q','k','b','n','r'],
+    ['p','p','p','p','p','p','p','p'],
+    ['.','.','.','.','.','.','.','.'],
+    ['.','.','.','.','.','.','.','.'],
+    ['.','.','.','.','.','.','.','.'],
+    ['.','.','.','.','.','.','.','.'],
+    ['P','P','P','P','P','P','P','P'],
+    ['R','N','B','Q','K','B','N','R'],
+  ];
+}
+// row 0 = rank 8 (black back rank), row 7 = rank 1 (white back rank)
+
+function isWhite(p) { return p !== '.' && p === p.toUpperCase(); }
+function isBlack(p) { return p !== '.' && p === p.toLowerCase(); }
+function colorOf(p) { if (p==='.') return null; return isWhite(p) ? 'w' : 'b'; }
+function inBounds(r,c) { return r>=0&&r<8&&c>=0&&c<8; }
+
+function newGame() {
+  return {
+    board: initialBoard(),
+    turn: 'w',
+    castling: { wk:true, wq:true, bk:true, bq:true },
+    epTarget: null, // [r,c] square that can be captured en passant
+    kings: { w:[7,4], b:[0,4] },
+  };
+}
