@@ -337,3 +337,68 @@ function makeMove(state, move) {
     if (move.castle==='K') { undo.rookMove={from:[rank,7],to:[rank,5]}; board[rank][5]=board[rank][7]; board[rank][7]='.'; }
     else { undo.rookMove={from:[rank,0],to:[rank,3]}; board[rank][3]=board[rank][0]; board[rank][0]='.'; }
   }
+
+  if (piece.toLowerCase()==='k') state.kings[color] = [tr,tc];
+
+  // update castling rights
+  if (piece==='K') { state.castling.wk=false; state.castling.wq=false; }
+  if (piece==='k') { state.castling.bk=false; state.castling.bq=false; }
+  if (fr===7&&fc===0 || tr===7&&tc===0) state.castling.wq=false;
+  if (fr===7&&fc===7 || tr===7&&tc===7) state.castling.wk=false;
+  if (fr===0&&fc===0 || tr===0&&tc===0) state.castling.bq=false;
+  if (fr===0&&fc===7 || tr===0&&tc===7) state.castling.bk=false;
+
+  state.epTarget = move.isDoublePawn ? [(fr+tr)/2, fc] : null;
+  state.turn = state.turn==='w' ? 'b' : 'w';
+  return undo;
+}
+
+function unmakeMove(state, undo) {
+  const board = state.board;
+  const { move } = undo;
+  const [fr,fc] = move.from, [tr,tc] = move.to;
+  const piece = move.piece;
+  const color = colorOf(piece);
+
+  board[fr][fc] = piece;
+  board[tr][tc] = move.captured && !move.enPassant ? move.captured : '.';
+
+  if (move.enPassant) {
+    board[undo.epCapturedSquare[0]][undo.epCapturedSquare[1]] = undo.epCapturedPiece;
+    board[tr][tc] = '.';
+  }
+  if (undo.rookMove) {
+    const {from,to} = undo.rookMove;
+    board[from[0]][from[1]] = board[to[0]][to[1]];
+    board[to[0]][to[1]] = '.';
+  }
+
+  state.castling = undo.castling;
+  state.epTarget = undo.epTarget;
+  state.kings = undo.kingsBefore;
+  state.turn = state.turn==='w' ? 'b' : 'w';
+}
+
+function generateLegalMoves(state, color) {
+  const pseudo = generatePseudoMoves(state, color);
+  const legal = [];
+  for (const move of pseudo) {
+    const undo = makeMove(state, move);
+    if (!kingInCheck(state, color)) legal.push(move);
+    unmakeMove(state, undo);
+  }
+  return legal;
+}
+
+function perft(state, depth) {
+  if (depth === 0) return 1;
+  const moves = generateLegalMoves(state, state.turn);
+  if (depth === 1) return moves.length;
+  let count = 0;
+  for (const m of moves) {
+    const undo = makeMove(state, m);
+    count += perft(state, depth-1);
+    unmakeMove(state, undo);
+  }
+  return count;
+}
