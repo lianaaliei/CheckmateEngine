@@ -282,3 +282,58 @@ function genPawnMoves(state,r,c,color,moves) {
     }
   }
 }
+
+function genCastleMoves(state,r,c,color,moves) {
+  const board = state.board;
+  const opp = color==='w'?'b':'w';
+  if (kingInCheck(state,color)) return;
+  const rights = state.castling;
+  const rank = color==='w'?7:0;
+  if (r!==rank || c!==4) return;
+  // king side
+  if ((color==='w'&&rights.wk) || (color==='b'&&rights.bk)) {
+    if (board[rank][5]==='.' && board[rank][6]==='.' &&
+        !isSquareAttacked(state,rank,5,opp) && !isSquareAttacked(state,rank,6,opp) &&
+        board[rank][7]!=='.' && board[rank][7].toLowerCase()==='r') {
+      moves.push(mkMove(r,c,rank,6,board[r][c],'.',{castle:'K'}));
+    }
+  }
+  if ((color==='w'&&rights.wq) || (color==='b'&&rights.bq)) {
+    if (board[rank][1]==='.' && board[rank][2]==='.' && board[rank][3]==='.' &&
+        !isSquareAttacked(state,rank,3,opp) && !isSquareAttacked(state,rank,2,opp) &&
+        board[rank][0]!=='.' && board[rank][0].toLowerCase()==='r') {
+      moves.push(mkMove(r,c,rank,2,board[r][c],'.',{castle:'Q'}));
+    }
+  }
+}
+
+function makeMove(state, move) {
+  const board = state.board;
+  const [fr,fc] = move.from, [tr,tc] = move.to;
+  const piece = move.piece;
+  const color = colorOf(piece);
+  const undo = {
+    move, captured: move.captured,
+    castling: { ...state.castling },
+    epTarget: state.epTarget ? [state.epTarget[0],state.epTarget[1]] : null,
+    kingsBefore: { w:[state.kings.w[0],state.kings.w[1]], b:[state.kings.b[0],state.kings.b[1]] },
+    rookMove: null,
+    epCapturedPiece: null,
+    epCapturedSquare: null,
+  };
+
+  if (move.enPassant) {
+    const capRow = color==='w' ? tr+1 : tr-1;
+    undo.epCapturedPiece = board[capRow][tc];
+    undo.epCapturedSquare = [capRow,tc];
+    board[capRow][tc] = '.';
+  }
+
+  board[tr][tc] = move.promotion ? (color==='w'?'Q':'q') : piece;
+  board[fr][fc] = '.';
+
+  if (move.castle) {
+    const rank = fr;
+    if (move.castle==='K') { undo.rookMove={from:[rank,7],to:[rank,5]}; board[rank][5]=board[rank][7]; board[rank][7]='.'; }
+    else { undo.rookMove={from:[rank,0],to:[rank,3]}; board[rank][3]=board[rank][0]; board[rank][0]='.'; }
+  }
