@@ -469,3 +469,71 @@ const KING_PST = [
  [20,30,10,0,0,10,30,20],
 ];
 const PST = { p:PAWN_PST, n:KNIGHT_PST, b:BISHOP_PST, r:ROOK_PST, q:QUEEN_PST, k:KING_PST };
+
+function pstValue(piece, r, c) {
+  const type = piece.toLowerCase();
+  const table = PST[type];
+  if (isWhite(piece)) return table[r][c];
+  return table[7-r][c]; // mirror for black
+}
+
+function evaluate(state) {
+  const board = state.board;
+  let score = 0;
+  for (let r=0;r<8;r++) {
+    for (let c=0;c<8;c++) {
+      const p = board[r][c];
+      if (p==='.') continue;
+      const val = PIECE_VALUES[p.toLowerCase()] + pstValue(p,r,c);
+      score += isWhite(p) ? val : -val;
+    }
+  }
+  return score;
+}
+
+// ---------------- Move ordering ----------------
+function scoreMoveForOrdering(move) {
+  if (move.captured && move.captured !== '.') {
+    const victim = PIECE_VALUES[move.captured.toLowerCase()] || 0;
+    const attacker = PIECE_VALUES[move.piece.toLowerCase()] || 0;
+    return 10000 + victim * 10 - attacker;
+  }
+  if (move.promotion) return 9000;
+  return 0;
+}
+
+function orderMoves(moves) {
+  return moves.slice().sort((a,b) => scoreMoveForOrdering(b) - scoreMoveForOrdering(a));
+}
+
+// ---------------- Search ----------------
+let nodeCount = 0;
+
+function quiescence(state, alpha, beta, color, deadline) {
+  nodeCount++;
+  const standPat = color==='w' ? evaluate(state) : -evaluate(state);
+  if (standPat >= beta) return beta;
+  if (alpha < standPat) alpha = standPat;
+
+  const moves = generateLegalMoves(state, color).filter(m => m.captured && m.captured !== '.');
+  const ordered = orderMoves(moves);
+  for (const move of ordered) {
+    const undo = makeMove(state, move);
+    const score = -quiescence(state, -beta, -alpha, color==='w'?'b':'w', deadline);
+    unmakeMove(state, undo);
+    if (score >= beta) return beta;
+    if (score > alpha) alpha = score;
+    if (Date.now() > deadline) break;
+  }
+  return alpha;
+}
+
+function alphaBeta(state, depth, alpha, beta, color, deadline) {
+  nodeCount++;
+  if (Date.now() > deadline) return { score: color==='w'?evaluate(state):-evaluate(state), move:null, timedOut:true };
+
+  const moves = generateLegalMoves(state, color);
+  if (moves.length === 0) {
+    if (kingInCheck(state, color)) return { score: -100000 - depth, move: null };
+    return { score: 0, move: null }; // stalemate
+  }
