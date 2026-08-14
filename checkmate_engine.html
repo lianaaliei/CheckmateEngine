@@ -537,3 +537,67 @@ function alphaBeta(state, depth, alpha, beta, color, deadline) {
     if (kingInCheck(state, color)) return { score: -100000 - depth, move: null };
     return { score: 0, move: null }; // stalemate
   }
+
+  if (depth === 0) {
+    return { score: quiescence(state, alpha, beta, color, deadline), move: null };
+  }
+
+  const ordered = orderMoves(moves);
+  let best = -Infinity, bestMove = ordered[0];
+  for (const move of ordered) {
+    const undo = makeMove(state, move);
+    const result = alphaBeta(state, depth-1, -beta, -alpha, color==='w'?'b':'w', deadline);
+    const score = -result.score;
+    unmakeMove(state, undo);
+    if (score > best) { best = score; bestMove = move; }
+    if (best > alpha) alpha = best;
+    if (alpha >= beta) break;
+    if (Date.now() > deadline) break;
+  }
+  return { score: best, move: bestMove };
+}
+
+function findBestMove(state, color, timeLimitMs, maxDepth) {
+  const deadline = Date.now() + timeLimitMs;
+  nodeCount = 0;
+  let bestMove = null, bestScore = 0;
+  for (let depth=1; depth<=maxDepth; depth++) {
+    const result = alphaBeta(state, depth, -Infinity, Infinity, color, deadline);
+    if (result.move) { bestMove = result.move; bestScore = result.score; }
+    if (Date.now() > deadline) break;
+  }
+  return { move: bestMove, score: bestScore, nodes: nodeCount };
+}
+
+
+// ============================================================
+// UI / GAME LOGIC
+// ============================================================
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+const SIZE = 480, SQ = SIZE/8;
+const LIGHT = '#e9edf5', DARK = '#3a4258';
+const HILITE_SELECT = 'rgba(126,249,255,0.45)';
+const HILITE_MOVE = 'rgba(126,249,255,0.28)';
+const HILITE_LASTMOVE = 'rgba(255,226,126,0.28)';
+const HILITE_CHECK = 'rgba(255,94,126,0.55)';
+
+const PIECE_GLYPH = {
+  K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙',
+  k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟',
+};
+
+const statusText = document.getElementById('status-text');
+const capturedDiv = document.getElementById('captured');
+const movelogDiv = document.getElementById('movelog');
+const overlay = document.getElementById('overlay');
+const overlayTitle = document.getElementById('overlay-title');
+const overlayText = document.getElementById('overlay-text');
+
+let game, selected, legalTargets, lastMove, captured, moveNumber, gameOver, aiThinking;
+let difficulty = 'medium';
+const DIFF_SETTINGS = {
+  easy:   { depth: 2, time: 600 },
+  medium: { depth: 4, time: 1200 },
+  hard:   { depth: 5, time: 2600 },
+};
