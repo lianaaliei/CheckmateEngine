@@ -666,3 +666,77 @@ function render() {
       ctx.fillRect(x,y,SQ,SQ);
     }
   }
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `${SQ*0.72}px serif`;
+  for (let r=0;r<8;r++) {
+    for (let c=0;c<8;c++) {
+      const p = game.board[r][c];
+      if (p==='.') continue;
+      const [x,y] = squareToXY(r,c);
+      ctx.fillStyle = isWhite(p) ? '#f5f7fb' : '#181b24';
+      ctx.strokeStyle = isWhite(p) ? '#181b24' : '#f5f7fb';
+      ctx.lineWidth = isWhite(p) ? 1.2 : 0.6;
+      const glyph = PIECE_GLYPH[p];
+      ctx.fillText(glyph, x+SQ/2, y+SQ/2+2);
+    }
+  }
+}
+
+function algebraic(r,c) { return 'abcdefgh'[c] + (8-r); }
+
+function logMove(color, move, isCapture, isCheck, isMate) {
+  const from = algebraic(...move.from), to = algebraic(...move.to);
+  const pieceLetter = move.piece.toLowerCase()==='p' ? '' : move.piece.toUpperCase();
+  let notation = move.castle === 'K' ? 'O-O' : move.castle === 'Q' ? 'O-O-O' :
+                 `${pieceLetter}${isCapture?'x':''}${to}`;
+  if (isMate) notation += '#'; else if (isCheck) notation += '+';
+  if (color==='w') {
+    const d = document.createElement('div');
+    d.innerHTML = `<span class="num">${moveNumber}.</span>${notation}`;
+    d.dataset.num = moveNumber;
+    movelogDiv.appendChild(d);
+  } else {
+    const last = movelogDiv.lastElementChild;
+    if (last) last.innerHTML += `  <span style="color:#c7cbe0">${notation}</span>`;
+    moveNumber++;
+  }
+  movelogDiv.scrollTop = movelogDiv.scrollHeight;
+}
+
+function updateCaptured() {
+  capturedDiv.innerHTML = captured.w.map(p=>`<span style="color:#e8ecf5">${PIECE_GLYPH[p]}</span>`).join('') +
+    ' ' + captured.b.map(p=>`<span style="color:#7ef9ff">${PIECE_GLYPH[p]}</span>`).join('');
+}
+
+function checkGameEnd(color) {
+  const moves = generateLegalMoves(game, color);
+  if (moves.length === 0) {
+    gameOver = true;
+    if (kingInCheck(game, color)) {
+      const winner = color === 'w' ? 'Black' : 'White';
+      overlayTitle.textContent = 'CHECKMATE';
+      overlayText.textContent = `${winner} wins by checkmate.`;
+    } else {
+      overlayTitle.textContent = 'STALEMATE';
+      overlayText.textContent = 'The game is a draw.';
+    }
+    overlay.classList.remove('hidden');
+    return true;
+  }
+  return false;
+}
+
+function doMove(move, color) {
+  const isCapture = move.captured && move.captured !== '.';
+  if (isCapture) captured[color === 'w' ? 'b':'w'].push(move.captured.toLowerCase());
+  makeMove(game, move);
+  lastMove = move;
+  const oppColor = color === 'w' ? 'b' : 'w';
+  const inCheck = kingInCheck(game, oppColor);
+  const oppMoves = generateLegalMoves(game, oppColor);
+  const isMate = inCheck && oppMoves.length === 0;
+  logMove(color, move, isCapture, inCheck, isMate);
+  updateCaptured();
+  render();
+}
