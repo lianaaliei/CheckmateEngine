@@ -601,3 +601,68 @@ const DIFF_SETTINGS = {
   medium: { depth: 4, time: 1200 },
   hard:   { depth: 5, time: 2600 },
 };
+
+function startGame() {
+  game = newGame();
+  selected = null;
+  legalTargets = [];
+  lastMove = null;
+  captured = { w: [], b: [] };
+  moveNumber = 1;
+  gameOver = false;
+  aiThinking = false;
+  statusText.textContent = 'Your move (White)';
+  movelogDiv.innerHTML = '';
+  capturedDiv.innerHTML = '';
+  overlay.classList.add('hidden');
+  render();
+}
+
+function squareToXY(r,c) { return [c*SQ, r*SQ]; }
+
+function render() {
+  for (let r=0;r<8;r++) {
+    for (let c=0;c<8;c++) {
+      const [x,y] = squareToXY(r,c);
+      ctx.fillStyle = (r+c)%2===0 ? LIGHT : DARK;
+      ctx.fillRect(x,y,SQ,SQ);
+    }
+  }
+
+  if (lastMove) {
+    for (const [r,c] of [lastMove.from, lastMove.to]) {
+      const [x,y] = squareToXY(r,c);
+      ctx.fillStyle = HILITE_LASTMOVE;
+      ctx.fillRect(x,y,SQ,SQ);
+    }
+  }
+
+  if (selected) {
+    const [x,y] = squareToXY(selected[0], selected[1]);
+    ctx.fillStyle = HILITE_SELECT;
+    ctx.fillRect(x,y,SQ,SQ);
+  }
+
+  for (const t of legalTargets) {
+    const [x,y] = squareToXY(t.to[0], t.to[1]);
+    ctx.save();
+    ctx.globalAlpha = 0.8;
+    ctx.fillStyle = HILITE_MOVE;
+    if (t.captured && t.captured !== '.') {
+      ctx.beginPath(); ctx.arc(x+SQ/2,y+SQ/2, SQ/2-3, 0, Math.PI*2); ctx.lineWidth=4;
+      ctx.strokeStyle = HILITE_MOVE; ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(x+SQ/2, y+SQ/2, SQ*0.14, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // check highlight
+  for (const color of ['w','b']) {
+    if (kingInCheck(game, color)) {
+      const [kr,kc] = game.kings[color];
+      const [x,y] = squareToXY(kr,kc);
+      ctx.fillStyle = HILITE_CHECK;
+      ctx.fillRect(x,y,SQ,SQ);
+    }
+  }
