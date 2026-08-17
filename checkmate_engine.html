@@ -740,3 +740,62 @@ function doMove(move, color) {
   updateCaptured();
   render();
 }
+
+function playerMoveTo(target) {
+  doMove(target, 'w');
+  selected = null; legalTargets = [];
+  render();
+
+  if (checkGameEnd('b')) return;
+  statusText.textContent = 'AI is thinking…';
+  aiThinking = true;
+  setTimeout(aiMove, 60);
+}
+
+function aiMove() {
+  const settings = DIFF_SETTINGS[difficulty];
+  const result = findBestMove(game, 'b', settings.time, settings.depth);
+  aiThinking = false;
+  if (!result.move) { checkGameEnd('b'); return; }
+  doMove(result.move, 'b');
+  if (checkGameEnd('w')) return;
+  statusText.textContent = kingInCheck(game,'w') ? 'Your move — you are in CHECK' : 'Your move (White)';
+}
+
+canvas.addEventListener('click', (e) => {
+  if (gameOver || aiThinking || game.turn !== 'w') return;
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const c = Math.floor(x / SQ), r = Math.floor(y / SQ);
+  if (r<0||r>7||c<0||c>7) return;
+
+  if (selected) {
+    const target = legalTargets.find(t => t.to[0]===r && t.to[1]===c);
+    if (target) { playerMoveTo(target); return; }
+  }
+
+  const p = game.board[r][c];
+  if (p !== '.' && isWhite(p)) {
+    selected = [r,c];
+    const all = generateLegalMoves(game, 'w');
+    legalTargets = all.filter(m => m.from[0]===r && m.from[1]===c);
+  } else {
+    selected = null; legalTargets = [];
+  }
+  render();
+});
+
+document.getElementById('diff-buttons').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  difficulty = e.target.dataset.d;
+  document.querySelectorAll('#diff-buttons button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+});
+
+document.getElementById('new-game-btn').addEventListener('click', startGame);
+document.getElementById('overlay-btn').addEventListener('click', startGame);
+
+startGame();
+</script>
+</body>
+</html>
