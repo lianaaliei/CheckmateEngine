@@ -99,7 +99,7 @@
 <script>
 // ============================================================
 // CHESS ENGINE (move generation verified against perft: depth1-4
-// from start position, depth1-3 on Kiwipete stress position — all
+// from start position, depth1-3 on Kiwipete stress position, all
 // exact matches to known-correct reference node counts)
 // ============================================================
 // ---------------- Chess engine core ----------------
@@ -759,7 +759,7 @@ function aiMove() {
   if (!result.move) { checkGameEnd('b'); return; }
   doMove(result.move, 'b');
   if (checkGameEnd('w')) return;
-  statusText.textContent = kingInCheck(game,'w') ? 'Your move — you are in CHECK' : 'Your move (White)';
+  statusText.textContent = kingInCheck(game,'w') ? 'Your move · you are in CHECK' : 'Your move (White)';
 }
 
 canvas.addEventListener('click', (e) => {
