@@ -70,7 +70,7 @@
         <div id="status-text">Your move (White)</div>
       </div>
       <div class="panel">
-        <h3>AI DIFFICULTY</h3>
+        <h3>ENGINE DIFFICULTY</h3>
         <div id="diff-buttons">
           <button data-d="easy">EASY</button>
           <button data-d="medium" class="active">MEDIUM</button>
@@ -747,7 +747,7 @@ function playerMoveTo(target) {
   render();
 
   if (checkGameEnd('b')) return;
-  statusText.textContent = 'AI is thinking…';
+  statusText.textContent = 'Engine is thinking…';
   aiThinking = true;
   setTimeout(aiMove, 60);
 }
